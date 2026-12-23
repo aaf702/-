@@ -24,6 +24,46 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Prepare and validate quiz page
+        shell: bash
+        run: |
+          python - <<'PY'
+          import base64
+          import gzip
+          import re
+          from pathlib import Path
+
+          path = Path("index.html")
+          source = path.read_text(encoding="utf-8")
+          match = re.search(r'const data="([^"]+)"', source)
+          if match:
+              page = gzip.decompress(base64.b64decode(match.group(1))).decode("utf-8")
+          else:
+              page = source
+
+          start = page.find("    const original=$('originalBlock');")
+          if start >= 0:
+              end = page.find("    const selected=session.answers[q.id];", start)
+              if end < 0:
+                  raise SystemExit("Could not locate the answer-rendering section.")
+              page = page[:start] + page[end:]
+
+          required = [
+              'id="answersArea"',
+              "if(q.type==='tf')",
+              "$('answersArea').innerHTML=q.options.map",
+          ]
+          missing = [item for item in required if item not in page]
+          if missing:
+              raise SystemExit("Quiz validation failed; missing: " + ", ".join(missing))
+
+          if "$('originalBlock')" in page:
+              raise SystemExit("Stale originalBlock reference remains in quiz renderer.")
+
+          path.write_text(page, encoding="utf-8")
+          print(f"Prepared {len(page)} characters of HTML; answer renderer validated.")
+          PY
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
