@@ -556,12 +556,6 @@ window.AI3201_DATA = {lessons, questions};
     $('answeredText').textContent=`${answered} من ${total} تمت الإجابة`;
     $('bookmarkCurrent').classList.toggle('saved',saved.bookmarks.includes(q.id));
     $('bookmarkCurrent').textContent=saved.bookmarks.includes(q.id)?'★':'☆';
-    const original=$('originalBlock');
-    original.hidden=true;
-    if(q.source==='midterm'){
-      $('originalText').textContent=q.original;
-      $('originalOptions').textContent=q.originalOptions?q.originalOptions.map((v,i)=>`${String.fromCharCode(65+i)}. ${v}`).join('\n'):'';
-    }
     const selected=session.answers[q.id];
     const disabled=session.mode==='practice'&&checked;
     if(q.type==='tf'){
